@@ -12,6 +12,16 @@ if not vim.loop.fs_stat(lazypath) then
   })
 end
 
+-- Guardar automáticamente al salir de modo inserto o al perder el foco
+vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
+    pattern = "*",
+    callback = function()
+        -- Solo guarda si el archivo tiene nombre y ha sido modificado
+        if vim.bo.modified and vim.fn.empty(vim.fn.expand("%:t")) == 0 then
+            vim.cmd("silent! write")
+        end
+    end,
+})
 -- 3. Lo agrega al runtimepath de Neovim
 vim.opt.rtp:prepend(lazypath)
 --rust
@@ -25,6 +35,12 @@ vim.g.rustaceanvim = {
     end,
     settings = {
       ['rust-analyzer'] = {
+        checkOnSave = {
+                command = "clippy", -- Te da mejores advertencias que cargo check
+            },
+            diagnostics = {
+                enable = true,
+            },
         inlayHints = {
           typeHints = { enable = true },
           parameterHints = { enable = true },
