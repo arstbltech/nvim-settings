@@ -12,35 +12,36 @@ if not vim.loop.fs_stat(lazypath) then
   })
 end
 
--- Guardar automáticamente al salir de modo inserto o al perder el foco
-vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
-    pattern = "*",
-    callback = function()
-        -- Solo guarda si el archivo tiene nombre y ha sido modificado
-        if vim.bo.modified and vim.fn.empty(vim.fn.expand("%:t")) == 0 then
-            vim.cmd("silent! write")
-        end
-    end,
-})
 -- 3. Lo agrega al runtimepath de Neovim
 vim.opt.rtp:prepend(lazypath)
---rust
+
+-- Guardar automáticamente al salir de modo inserción o al modificar texto
+vim.api.nvim_create_autocmd({ "InsertLeave", "TextChanged" }, {
+  pattern = "*",
+  callback = function()
+    if vim.bo.modified and vim.fn.empty(vim.fn.expand("%:t")) == 0 then
+      vim.cmd("silent! write")
+    end
+  end,
+})
+
+-- Configuración de Rust (rustaceanvim)
+-- Se mantiene aquí global porque el plugin lee esta variable antes de cargar el servidor
 vim.g.rustaceanvim = {
   server = {
     on_attach = function(client, bufnr)
-      -- Esto activa los Inlay Hints automáticamente al entrar a un archivo .rs
       if vim.lsp.inlay_hint then
         vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
       end
     end,
     settings = {
-      ['rust-analyzer'] = {
+      ["rust-analyzer"] = {
         checkOnSave = {
-                command = "clippy", -- Te da mejores advertencias que cargo check
-            },
-            diagnostics = {
-                enable = true,
-            },
+          command = "clippy",
+        },
+        diagnostics = {
+          enable = true,
+        },
         inlayHints = {
           typeHints = { enable = true },
           parameterHints = { enable = true },
@@ -50,24 +51,21 @@ vim.g.rustaceanvim = {
     },
   },
 }
+
 -- 4. Inicializa lazy con tu lista de plugins
 require("lazy").setup({
-  { import = "plugins.ui"  },
-  { import = "plugins.lsp" },
+  { import = "plugins.ui"         },
+  { import = "plugins.lsp"        }, -- <- Aquí es donde debe vivir clangd ahora
   { import = "plugins.completion" },
   { import = "plugins.treesitter" },
   { import = "plugins.debug"      },
   {
-    'mrcjkb/rustaceanvim',
-    version = '^5', -- Recomendado para Neovim estable
-    lazy = false,    -- Es importante que NO sea lazy para que cargue con archivos .rs
+    "mrcjkb/rustaceanvim",
+    version = "^5",
+    lazy = false,
   },
-  
-
 }, {
-  -- Opciones de lazy.nvim
-  checker = { enabled = true },   -- avisa si hay updates disponibles
-  change_detection = { notify = false }, -- no molesta si editas configs
+  checker = { enabled = true },
+  change_detection = { notify = false },
   ui = { border = "rounded" },
 })
-
